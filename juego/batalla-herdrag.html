@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<!-- Minijuego Easter egg de La batalla de Hërdrag. Se abre desde juego/duelo-lahn.js al hacer clic en el libro. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La muralla de Hërdrag · La batalla de Hërdrag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120c0a;--panel:#1a1412;--ink:#f1e6d2;--mute:#b3a48c;--gold:#d9a441;--red:#c2312b;--W:60%}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="iron" x1="0" x2="1"><stop offset="0" stop-color="#b4bac4"/><stop offset=".45" stop-color="#6c727d"/><stop offset="1" stop-color="#2a2e35"/></linearGradient>
+    <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#8a5a32"/><stop offset=".5" stop-color="#6b4423"/><stop offset="1" stop-color="#3e2614"/></linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6248"/><stop offset="1" stop-color="#3a2a1c"/></linearGradient>
+    <pattern id="mail" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#3c4048"/><circle cx="1.5" cy="1.5" r="1" fill="none" stroke="#7d838e" stroke-width=".6"/></pattern>
+    <linearGradient id="blueT" x1="0" x2="1"><stop offset="0" stop-color="#2c5d9c"/><stop offset="1" stop-color="#173563"/></linearGradient>
+    <radialGradient id="rockG" cx=".35" cy=".35"><stop offset="0" stop-color="#a49a90"/><stop offset="1" stop-color="#3e3732"/></radialGradient>
+  </defs>
+</svg>
+
+<style>
+.game{position:fixed;inset:0;background:var(--panel);display:flex;flex-direction:column}
+.top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #d9a44144}
+.top h2{margin:0;font:600 clamp(16px,2.6vw,24px) Cinzel,Georgia,serif;color:var(--gold);text-align:center}
+.x{background:#0005;border:1px solid var(--gold);border-radius:8px;color:var(--ink);min-height:44px;padding:0 16px;font-weight:600}
+.x:hover{background:var(--gold);color:#1a1206}
+.sp{width:90px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;font-size:15px}
+.hud b{color:var(--gold)}
+.bar{display:inline-block;vertical-align:middle;width:clamp(70px,14vw,150px);height:10px;border:1px solid #d9a44188;border-radius:6px;overflow:hidden;background:#0006;margin-left:6px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c2312b,#d9a441);transition:width .3s}
+.tm b{font:800 20px Cinzel,serif}
+.tm.low b{color:#ff4a3a;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{text-shadow:0 0 12px #ff4a3a}}
+</style>
+<div class="game">
+  <div class="top"><button class="x" id="close">← Salir</button><h2>La muralla de Hërdrag</h2><span class="sp"></span></div>
+  <div class="hud"><span>Muralla<span class="bar"><i id="hpb"></i></span></span><span class="tm" id="tmw">Tiempo <b id="tm">30</b></span><span>Derribados <b id="sc">0</b></span></div>
+
+<style>
+.arena{position:relative;flex:1;overflow:hidden;background:#2a120c;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bg{transition:filter 2s}
+.smoke{animation:drift 26s linear infinite}
+.smoke.b{animation-duration:38s;animation-direction:reverse}
+@keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(120px)}}
+.wall{position:absolute;left:0;right:0;bottom:0;height:var(--W);z-index:2;background:linear-gradient(#0000 0,#0000 40%,#000a 100%),radial-gradient(ellipse at 50% 0,#ff9a4022,#0000 60%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64'%3E%3Crect width='120' height='64' fill='%234d453d'/%3E%3Crect x='2' y='2' width='36' height='28' fill='%23554c43'/%3E%3Crect x='42' y='2' width='56' height='28' fill='%234a423a'/%3E%3Crect x='102' y='2' width='18' height='28' fill='%2352493f'/%3E%3Crect x='0' y='34' width='10' height='28' fill='%234f463d'/%3E%3Crect x='14' y='34' width='54' height='28' fill='%23574e44'/%3E%3Crect x='72' y='34' width='46' height='28' fill='%23463e37'/%3E%3Cg fill='%23ffffff14'%3E%3Crect x='2' y='2' width='36' height='3'/%3E%3Crect x='42' y='2' width='56' height='3'/%3E%3Crect x='14' y='34' width='54' height='3'/%3E%3Crect x='72' y='34' width='46' height='3'/%3E%3Crect x='102' y='2' width='18' height='3'/%3E%3C/g%3E%3Cg fill='%2300000033'%3E%3Crect x='2' y='26' width='36' height='4'/%3E%3Crect x='42' y='26' width='56' height='4'/%3E%3Crect x='14' y='58' width='54' height='4'/%3E%3Crect x='72' y='58' width='46' height='4'/%3E%3Crect x='35' y='2' width='3' height='28'/%3E%3Crect x='95' y='2' width='3' height='28'/%3E%3Crect x='65' y='34' width='3' height='28'/%3E%3C/g%3E%3Cpath d='M50 10 l6 6 -3 5 5 4' stroke='%2300000055' stroke-width='1.2' fill='none'/%3E%3Cpath d='M84 42 l-4 7 5 4' stroke='%2300000044' stroke-width='1' fill='none'/%3E%3Cg fill='%233f5a2a88'%3E%3Cellipse cx='20' cy='61' rx='9' ry='2.5'/%3E%3Cellipse cx='88' cy='29' rx='7' ry='2'/%3E%3C/g%3E%3Cg fill='%232a241f'%3E%3Crect x='0' y='30' width='120' height='4'/%3E%3Crect x='38' y='0' width='4' height='30'/%3E%3Crect x='98' y='0' width='4' height='30'/%3E%3Crect x='10' y='34' width='4' height='30'/%3E%3Crect x='68' y='34' width='4' height='30'/%3E%3C/g%3E%3C/svg%3E");background-size:auto,auto,120px 64px}
+.wall::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(#8a7f72,#4d453d);box-shadow:0 4px 8px #0008}
+.mer{position:absolute;bottom:var(--W);height:clamp(22px,5vh,38px);z-index:2;background:linear-gradient(#0000,#0006),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64'%3E%3Crect width='120' height='64' fill='%234d453d'/%3E%3Crect x='2' y='2' width='36' height='28' fill='%23554c43'/%3E%3Crect x='42' y='2' width='56' height='28' fill='%234a423a'/%3E%3Crect x='102' y='2' width='18' height='28' fill='%2352493f'/%3E%3Crect x='0' y='34' width='10' height='28' fill='%234f463d'/%3E%3Crect x='14' y='34' width='54' height='28' fill='%23574e44'/%3E%3Crect x='72' y='34' width='46' height='28' fill='%23463e37'/%3E%3Cg fill='%23ffffff14'%3E%3Crect x='2' y='2' width='36' height='3'/%3E%3Crect x='42' y='2' width='56' height='3'/%3E%3Crect x='14' y='34' width='54' height='3'/%3E%3Crect x='72' y='34' width='46' height='3'/%3E%3Crect x='102' y='2' width='18' height='3'/%3E%3C/g%3E%3Cg fill='%2300000033'%3E%3Crect x='2' y='26' width='36' height='4'/%3E%3Crect x='42' y='26' width='56' height='4'/%3E%3Crect x='14' y='58' width='54' height='4'/%3E%3Crect x='72' y='58' width='46' height='4'/%3E%3Crect x='35' y='2' width='3' height='28'/%3E%3Crect x='95' y='2' width='3' height='28'/%3E%3Crect x='65' y='34' width='3' height='28'/%3E%3C/g%3E%3Cpath d='M50 10 l6 6 -3 5 5 4' stroke='%2300000055' stroke-width='1.2' fill='none'/%3E%3Cpath d='M84 42 l-4 7 5 4' stroke='%2300000044' stroke-width='1' fill='none'/%3E%3Cg fill='%233f5a2a88'%3E%3Cellipse cx='20' cy='61' rx='9' ry='2.5'/%3E%3Cellipse cx='88' cy='29' rx='7' ry='2'/%3E%3C/g%3E%3Cg fill='%232a241f'%3E%3Crect x='0' y='30' width='120' height='4'/%3E%3Crect x='38' y='0' width='4' height='30'/%3E%3Crect x='98' y='0' width='4' height='30'/%3E%3Crect x='10' y='34' width='4' height='30'/%3E%3Crect x='68' y='34' width='4' height='30'/%3E%3C/g%3E%3C/svg%3E");background-size:auto,120px 64px;box-shadow:inset 3px 0 0 #ffffff18,inset -4px 0 0 #0005}
+.mer::before{content:'';position:absolute;left:-2px;right:-2px;top:-5px;height:7px;background:linear-gradient(#9a8f82,#5d554c);border-radius:2px}
+.slit{position:absolute;width:6px;height:28px;margin-left:-3px;background:#0b0705;border-radius:3px 3px 0 0;z-index:2;box-shadow:0 0 0 2px #2a241f}
+.def{position:absolute;bottom:calc(var(--W) - 4px);width:clamp(34px,5.2vw,58px);translate:-50% 0;z-index:1;transition:transform .5s,opacity .5s}
+.def svg{display:block;width:100%}
+.def .arm{transform-box:view-box;transform-origin:25px 34px;transition:transform .12s}
+.def.throw .arm{transform:rotate(-35deg)}
+.def.down{transform:translateY(80%) rotate(-25deg);opacity:0}
+.def.cheer{animation:cheer .45s ease-in-out infinite alternate}
+.def.cheer .arm{transform:rotate(-60deg)}
+@keyframes cheer{to{transform:translateY(-22%)}}
+.lad{position:absolute;bottom:0;height:calc(var(--W) + 4%);width:clamp(30px,4.6vw,54px);translate:-50% 0;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,#3e2614 0 5px,#8a5a32 5px 7px,#6b4423 7px 9px,transparent 9px calc(100% - 9px),#6b4423 calc(100% - 9px) calc(100% - 7px),#8a5a32 calc(100% - 7px) calc(100% - 5px),#3e2614 calc(100% - 5px)),
+  repeating-linear-gradient(0deg,transparent 0 15px,#3e2614 15px 16px,#7a5130 16px 20px,#a0703f 20px 21px)}
+.inv{position:absolute;width:clamp(40px,6.6vw,74px);aspect-ratio:60/84;translate:-50% 0;z-index:4;pointer-events:none}
+.inv svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px #000b)}
+.inv .la,.inv .ra{transform-box:view-box;animation:climb .42s ease-in-out infinite alternate}
+.inv .la{transform-origin:21px 34px}
+.inv .ra{transform-origin:39px 34px;animation-direction:alternate-reverse}
+.inv .bd{animation:bob .42s ease-in-out infinite alternate}
+@keyframes climb{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes bob{to{transform:translateY(-2px)}}
+.inv.hit .la,.inv.hit .ra,.inv.hit .bd{animation-play-state:paused}
+.inv.fall{transition:transform .9s cubic-bezier(.5,0,1,1),opacity .9s;transform:translate(var(--dx,30px),75vh) rotate(var(--r,170deg));opacity:0}
+.inv.over{transition:transform .45s ease-out,opacity .45s;transform:translateY(-70%) scale(1.2);opacity:0}
+.inv.surge{transition:bottom 1.3s ease-in}
+.rock{position:absolute;width:clamp(16px,2.2vw,24px);aspect-ratio:1.15;translate:-50% 0;z-index:5;pointer-events:none}
+.dust{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#c8b8a0;z-index:5;pointer-events:none;animation:dust .55s ease-out forwards}
+@keyframes dust{to{transform:translate(var(--dx),var(--dy)) scale(2.4);opacity:0}}
+.pum{position:absolute;translate:-50% -50%;z-index:7;pointer-events:none;font:800 clamp(16px,2.6vw,24px) Cinzel,serif;color:#fff3c0;text-shadow:0 0 12px #ff8a2a,0 2px 0 #3a1a0a;animation:pum .6s ease-out forwards}
+@keyframes pum{from{transform:scale(.4)}30%{transform:scale(1.25)}to{transform:scale(1) translateY(-28px);opacity:0}}
+.combo{position:absolute;left:50%;top:20%;translate:-50% 0;z-index:8;pointer-events:none;font:800 clamp(22px,4vw,40px) Cinzel,serif;color:#ffd56a;text-shadow:0 0 18px #ff8a2a,0 3px 0 #5a2a0a;animation:combo .8s ease-out forwards}
+@keyframes combo{from{transform:scale(.3) rotate(-8deg)}35%{transform:scale(1.2) rotate(3deg)}to{transform:scale(1);opacity:0}}
+.wave{position:absolute;left:0;right:0;top:30%;text-align:center;z-index:8;pointer-events:none;font:800 clamp(26px,5.5vw,56px) Cinzel,serif;color:#ff5a3a;text-shadow:0 0 26px #000,0 0 40px #ff3a1a,0 3px 0 #2a0000;animation:wave 1.6s ease-out forwards}
+@keyframes wave{0%{opacity:0;transform:scale(1.6);letter-spacing:.3em}20%{opacity:1;transform:scale(1);letter-spacing:.04em}80%{opacity:1}to{opacity:0}}
+.arrow{position:absolute;width:clamp(30px,4vw,48px);height:3px;z-index:1;pointer-events:none;background:linear-gradient(90deg,#ffb347,#6b4423 20%,#6b4423 85%,#ccc 85%);border-radius:2px;box-shadow:-6px 0 10px 2px #ff8a2a99;offset-rotate:auto}
+.ash{position:absolute;bottom:-8px;width:3px;height:3px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px 1px #ff6a1a;pointer-events:none;z-index:6;animation:rise linear infinite}
+.ash.g{background:#8a8078;box-shadow:none}
+@keyframes rise{to{transform:translate(var(--dx,20px),-110vh);opacity:0}}
+.crowd{position:absolute;left:-2%;right:-2%;bottom:0;height:16%;z-index:5;pointer-events:none;transition:transform 1.5s ease-in,opacity 1.5s}
+.crowd svg{width:100%;height:100%;display:block}
+.crowd .h{animation:mill 1s ease-in-out infinite alternate}
+@keyframes mill{to{transform:translateY(-4px)}}
+.crowd.back{transform:translateY(80%);opacity:0}
+.crowd.surge{transform:translateY(-40%)}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:9}
+.flash.hit{background:#c2312b66;opacity:1;transition:none}
+.shake{animation:shake .3s}
+.tremor{animation:tremor .16s}
+@keyframes shake{25%{transform:translate(-8px,3px)}50%{transform:translate(7px,-3px)}75%{transform:translate(-4px,2px)}}
+@keyframes tremor{50%{transform:translateY(2px)}}
+.msg{position:absolute;left:0;right:0;top:5%;text-align:center;font:600 clamp(16px,2.4vw,20px) Cinzel,serif;text-shadow:0 2px 6px #000;z-index:8;pointer-events:none}
+.end{position:absolute;left:0;right:0;top:10%;text-align:center;font:800 clamp(34px,7.5vw,76px)/1 Cinzel,serif;pointer-events:none;z-index:10}
+.end small{display:block;font-size:.32em;color:var(--ink);margin-top:12px;font-weight:600;text-shadow:0 2px 6px #000}
+.end.win{color:#ffd56a;text-shadow:0 0 30px #d9a441,0 4px 0 #6a4a10;animation:pop .8s cubic-bezier(.2,1.6,.4,1) both}
+.end.lose{color:#e0392f;text-shadow:0 0 26px #000,0 3px 0 #2a0000;animation:sink 2s ease-out .4s both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+@keyframes sink{from{opacity:0;transform:translateY(-24px);letter-spacing:.2em}}
+.conf{position:absolute;top:-24px;width:8px;height:14px;border-radius:2px;pointer-events:none;z-index:9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(120vh) rotate(900deg)}}
+.fw{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;pointer-events:none;z-index:9;animation:fw .9s ease-out forwards}
+@keyframes fw{to{transform:scale(5);opacity:0}}
+.arena.gloom .bg{filter:saturate(.35) brightness(.45) sepia(.5) hue-rotate(-20deg)}
+.arena.gloom::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,#2a0000e0);pointer-events:none;z-index:9;animation:fin 2s both}
+@keyframes fin{from{opacity:0}}
+.foot{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;padding:14px 16px 18px}
+.go{background:var(--gold);color:#1a1206;border:0;border-radius:8px;padding:12px 26px;font-weight:600;min-height:44px}
+.foot small{color:var(--mute);font-size:13px;max-width:62ch}
+@media (prefers-reduced-motion:reduce){.conf,.fw,.ash,.arrow{display:none}}
+</style>
+  <div class="arena" id="arena">
+    <svg class="layer bg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14080c"/><stop offset=".4" stop-color="#4a1610"/><stop offset=".7" stop-color="#b8461a"/><stop offset="1" stop-color="#f2a444"/></linearGradient>
+        <radialGradient id="sun"><stop offset="0" stop-color="#fff0c0"/><stop offset=".25" stop-color="#ffc060"/><stop offset=".5" stop-color="#ff8a3a66"/><stop offset="1" stop-color="#ff6a1a00"/></radialGradient>
+        <radialGradient id="fire"><stop offset="0" stop-color="#fff0b0"/><stop offset=".35" stop-color="#ff8a2a"/><stop offset=".7" stop-color="#ff3a1a55"/><stop offset="1" stop-color="#ff3a1a00"/></radialGradient>
+      </defs>
+      <rect width="1200" height="600" fill="url(#sky)"/>
+      <circle cx="330" cy="300" r="170" fill="url(#sun)"/>
+      <g class="smoke" fill="#1e0c0a" opacity=".6"><ellipse cx="200" cy="110" rx="260" ry="44"/><ellipse cx="820" cy="80" rx="320" ry="50"/></g>
+      <g class="smoke b" fill="#2e1410" opacity=".5"><ellipse cx="560" cy="170" rx="240" ry="30"/><ellipse cx="1100" cy="140" rx="220" ry="36"/></g>
+      <g fill="#120606" opacity=".55"><path d="M900 300 q-24 -80 10 -160 q34 -60 -12 -130 q70 50 34 140 q-22 70 22 150z"/><path d="M180 300 q-16 -60 8 -120 q22 -40 -6 -90 q48 40 22 100 q-14 50 16 110z"/></g>
+      <path d="M0 300 L140 236 L260 286 L400 214 L540 276 L700 206 L860 276 L1000 226 L1200 266 V360 H0Z" fill="#2c1410"/>
+      <g fill="#1a0a08"><path d="M960 300 v-70 h14 v-12 h8 v12 h8 v-12 h8 v12 h14 v70z"/><path d="M968 236 h40 M975 250 h26" stroke="#3a1a10" stroke-width="2"/><path d="M1040 300 l20 -60 20 60z M1060 240 l40 -30" stroke="#1a0a08" stroke-width="6"/></g>
+      <path d="M0 330 L180 286 L360 320 L560 276 L760 322 L960 286 L1200 322 V380 H0Z" fill="#1c0c0a"/>
+      <g fill="#100606"><path d="M100 344 l30 -36 30 36z"/><path d="M200 348 l24 -28 24 28z"/><path d="M300 346 l28 -32 28 32z"/><path d="M780 346 l30 -36 30 36z"/><path d="M880 348 l26 -30 26 30z"/><path d="M1080 344 l30 -34 30 34z"/></g>
+      <g><circle cx="130" cy="340" r="30" fill="url(#fire)"/><circle cx="330" cy="342" r="24" fill="url(#fire)"/><circle cx="810" cy="340" r="30" fill="url(#fire)"/><circle cx="1110" cy="338" r="26" fill="url(#fire)"/><circle cx="560" cy="346" r="18" fill="url(#fire)"/></g>
+      <rect y="360" width="1200" height="240" fill="#120806"/>
+    </svg>
+    <div id="deco"></div>
+    <div class="wall"></div>
+    <div id="fx"></div>
+    <div class="crowd" id="crowd"></div>
+    <div class="flash" id="flash"></div>
+    <div class="msg" id="msg">El ejército invasor asalta la muralla de Hërdrag.</div>
+  </div>
+  <div class="foot"><button class="go" id="go">Defender la muralla</button><small>Toca a los invasores en las escaleras y tus soldados les tirarán piedras. Aguanta 30 segundos. Si la muralla se queda sin fuerzas, Hërdrag cae.</small></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const arena=$('arena'),go=$('go'),msg=$('msg'),flash=$('flash'),deco=$('deco'),fx=$('fx'),crowd=$('crowd');
+const LANES=[12,31,50,69,88],WP=60,LIVES=5,DUR=30;
+let s,raf=0,last=0,spawnIn=0,arrowIn=0,inv=[],timers=[],defs=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const add=(cls,css,html)=>{const e=document.createElement('div');e.className=cls;if(css)Object.assign(e.style,css);if(html)e.innerHTML=html;fx.append(e);return e};
+
+/* --- sprites --- */
+const VAR=[
+ {sh:'#6e1414',paint:'#1e1a18',cape:'url(#fur)',helm:'n'},
+ {sh:'#1e1a18',paint:'#b8821e',cape:'#4a1a12',helm:'h'},
+ {sh:'#2e3a22',paint:'#c8b890',cape:'url(#fur)',helm:'n'},
+ {sh:'#5a2a10',paint:'#1e1a18',cape:'#2a2a2a',helm:'h'}];
+function invSVG(v){
+  const horns=v.helm==='h'?'<path d="M21 24 q-9 -2 -10 -12 q4 6 11 6z M39 24 q9 -2 10 -12 q-4 6 -11 6z" fill="#e8dcc0" stroke="#7a6a50" stroke-width=".8"/>':'';
+  return `<svg viewBox="0 0 60 84" aria-hidden="true"><g class="bd">
+  <path d="M22 62 L19 81 h8 l2 -17z M38 62 L41 79 h-8 l-2 -15z" fill="#3a2a1e"/><path d="M19.5 70 h7 M33 70 h7.5" stroke="#5a4430" stroke-width="2"/>
+  <path d="M16.5 80 h11 v4 h-12z M32 78 h11 l1.5 4 h-12.5z" fill="#140d0a"/>
+  <path d="M18 34 Q30 28 42 34 L44 64 Q30 68 16 64Z" fill="url(#mail)"/>
+  <path d="M16 56 Q30 60 44 56 L45 66 Q30 70 15 66Z" fill="${v.sh}"/><path d="M16 60 h29" stroke="#00000055" stroke-width="1"/>
+  <g class="la"><path d="M21 36 L12 14 l6 -2 l8 23z" fill="url(#mail)"/><path d="M12.8 17 l6 -2 l2.2 5.5 l-6 2z" fill="#4a3426"/><circle cx="14.5" cy="11.5" r="4" fill="#3a2a1e"/></g>
+  <g class="ra"><path d="M39 36 L48 14 l-6 -2 l-8 23z" fill="url(#mail)"/><path d="M47.2 17 l-6 -2 l-2.2 5.5 l6 2z" fill="#4a3426"/><circle cx="45.5" cy="11.5" r="4" fill="#3a2a1e"/></g>
+  <path d="M15 37 Q30 26 45 37 L43 44 Q30 38 17 44Z" fill="${v.cape}"/><path d="M17 43 l2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3" stroke="${v.cape}" stroke-width="2" fill="none"/>
+  <path d="M44 63 l10 -32" stroke="url(#wood)" stroke-width="2.6"/><path d="M50 30 q8 -2 8 6 q-5 -2 -9 2z" fill="url(#iron)" stroke="#2a2d34" stroke-width=".6"/>
+  <circle cx="30" cy="48" r="14.5" fill="${v.sh}" stroke="#2a1c12" stroke-width="3"/>
+  <circle cx="30" cy="48" r="14.5" fill="none" stroke="#8a8f99" stroke-width="1" stroke-dasharray="2 4.5"/>
+  <path d="M30 36 l3 12 -3 12 -3 -12z M18 48 l12 -3 12 3 -12 3z" fill="${v.paint}" opacity=".9"/>
+  <circle cx="30" cy="48" r="4.2" fill="url(#iron)" stroke="#1e1a18" stroke-width="1"/>
+  <circle cx="30" cy="27" r="8.5" fill="#2a1a14"/>${horns}
+  <path d="M20.5 28 Q30 6.5 39.5 28Z" fill="url(#iron)" stroke="#22252b" stroke-width="1"/>
+  <path d="M30 10 V28" stroke="#c8ced6" stroke-width="1.2" opacity=".8"/><rect x="20" y="26" width="20" height="3.6" rx="1" fill="#4a4f5a"/>
+  <g fill="#9aa0ab"><circle cx="23" cy="27.8" r=".7"/><circle cx="30" cy="27.8" r=".7"/><circle cx="37" cy="27.8" r=".7"/></g>
+  </g></svg>`}
+const DEF=`<svg viewBox="0 0 50 62" aria-hidden="true">
+  <path d="M8 62 Q8 40 25 38 Q42 40 42 62Z" fill="url(#blueT)" stroke="#d9a441" stroke-width="1.4"/>
+  <path d="M19 46 l2 -7 3 4 1 -6 1 6 3 -4 2 7z" fill="#e8b84a"/>
+  <rect x="21" y="30" width="8" height="9" fill="#d2a982"/>
+  <ellipse cx="25" cy="25" rx="8.5" ry="9.5" fill="#e0b890"/>
+  <circle cx="22" cy="26" r="1.1" fill="#1a1010"/><circle cx="28" cy="26" r="1.1" fill="#1a1010"/>
+  <path d="M22.5 30.5 q2.5 1.5 5 0" stroke="#7a3a2e" stroke-width="1" fill="none"/>
+  <path d="M15 22 Q25 6 35 22Z" fill="url(#iron)" stroke="#2a2d34" stroke-width=".8"/><ellipse cx="25" cy="22" rx="14" ry="3.2" fill="url(#iron)" stroke="#2a2d34" stroke-width=".8"/>
+  <g class="arm"><path d="M38 42 Q44 32 40 20 l-5 1 q3 11 -2 19z" fill="url(#blueT)"/><circle cx="38" cy="18" r="3.4" fill="#e0b890"/><ellipse cx="38" cy="13" rx="6" ry="5" fill="url(#rockG)"/></g>
+  <path d="M12 42 Q6 34 10 26 l5 2 q-3 7 2 12z" fill="url(#blueT)"/><circle cx="12" cy="25" r="3.2" fill="#e0b890"/>
+  </svg>`;
+const ROCK=`<svg viewBox="0 0 23 20"><path d="M3 6 L9 1 L17 2 L22 9 L19 17 L9 19 L2 14Z" fill="url(#rockG)" stroke="#2a241f" stroke-width="1"/><path d="M8 5 l5 -1" stroke="#ffffff40" stroke-width="1.5"/></svg>`;
+const BANNER=`<svg viewBox="0 0 60 140"><path d="M0 0 h60 v138 l-30 -18 l-30 18z" fill="#1f4a8f" stroke="#d9a441" stroke-width="3"/><path d="M8 4 v124 M52 4 v124" stroke="#d9a44155" stroke-width="2"/><path d="M14 64 l3 -20 8 10 5 -17 5 17 8 -10 3 20z" fill="#e8b84a"/><rect x="13" y="63" width="34" height="6" fill="#e8b84a"/><circle cx="30" cy="66" r="2" fill="#c8102e"/><text x="30" y="96" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="12" fill="#e8b84a">LAHN</text></svg>`;
+
+/* --- scenery --- */
+function build(){
+  let h='';
+  // merlons: gaps at each lane
+  const gap=4.2;let x=0;const mers=[];
+  const edges=[0,...LANES.flatMap(l=>[l-gap,l+gap]),100];
+  for(let i=0;i<edges.length;i+=2){const a=edges[i],b=edges[i+1];const n=Math.max(1,Math.round((b-a)/9));const w=(b-a)/n;for(let k=0;k<n;k++){const ma=a+k*w+(k?1.6:0),mb=a+(k+1)*w-(k<n-1?1.6:0);mers.push([ma,mb])}}
+  h+=mers.map(([a,b])=>`<div class="mer" style="left:${a}%;width:${b-a}%"></div>`).join('');
+  h+=LANES.map(l=>`<div class="lad" style="left:${l}%"></div>`).join('');
+  h+=[21.5,78.5].map(x=>`<div style="position:absolute;left:${x}%;bottom:18%;width:clamp(34px,5vw,56px);translate:-50% 0;z-index:3">${BANNER}</div>`).join('');
+  h+=[40.5,59.5].map(x=>`<div class="slit" style="left:${x}%;bottom:40%"></div><div class="slit" style="left:${x}%;bottom:20%"></div>`).join('');
+  deco.innerHTML=h;
+  defs=LANES.map(l=>{const d=document.createElement('div');d.className='def';d.style.left=l+'%';d.innerHTML=DEF;deco.append(d);return d});
+  // torches on merlons between lanes
+  LANES.slice(0,-1).forEach((l,i)=>{const t=document.createElement('div');t.style.cssText=`position:absolute;left:${(l+LANES[i+1])/2}%;bottom:calc(${WP}% + clamp(22px,5vh,38px));width:60px;height:60px;translate:-50% 30%;border-radius:50%;z-index:2;pointer-events:none;background:radial-gradient(#fff0b0 0 8%,#ff9a3a 18%,#ff6a1a55 40%,transparent 70%);animation:flick .15s infinite alternate`;deco.append(t)});
+  // crowd
+  let c='<svg viewBox="0 0 1240 100" preserveAspectRatio="xMidYMax slice">';
+  [[34,'#1a1010','#2a2d34',.8],[52,'#0c0707','#3a3e46',1]].forEach(([y0,body,helm,sc],row)=>{
+    for(let i=0;i<50;i++){const x=i*26+row*13+((i*7)%5),y=y0+((i*13+row*5)%9),d=-((i*.17+row*.3)%1);
+      c+=`<g class="h" style="animation-delay:${d}s">`;
+      if(i%2)c+=`<path d="M${x+11} ${y+22} L${x+13} ${y-30}" stroke="#4a3426" stroke-width="2"/><path d="M${x+11.5} ${y-30} l1.5 -8 2 8z" fill="#9aa0ab"/>`;
+      c+=`<path d="M${x-14} 100 V${y+20} Q${x-13} ${y+9} ${x} ${y+9} Q${x+13} ${y+9} ${x+14} ${y+20} V100z" fill="${body}"/>`;
+      c+=`<circle cx="${x}" cy="${y+3}" r="7" fill="${body}"/><path d="M${x-8} ${y+4} Q${x} ${y-12} ${x+8} ${y+4}z" fill="${helm}"/>`;
+      if(i%3===0)c+=`<circle cx="${x-7}" cy="${y+32}" r="11" fill="${row?'#3a1010':'#2a0c0c'}" stroke="#140808" stroke-width="2"/>`;
+      if(i%5===2)c+=`<path d="M${x-8} ${y+2} q-6 -2 -6 -9 M${x+8} ${y+2} q6 -2 6 -9" stroke="#b8ac90" stroke-width="2" fill="none"/>`;
+      c+='</g>'}});
+  c+='</svg>';crowd.innerHTML=c;
+  // ash always
+  for(let i=0;i<22;i++){const a=document.createElement('div');a.className='ash'+(i%3?' g':'');a.style.left=Math.random()*100+'%';a.style.setProperty('--dx',(Math.random()*80-40)+'px');a.style.animationDuration=(6+Math.random()*6)+'s';a.style.animationDelay=(-Math.random()*10)+'s';deco.append(a)}
+}
+const st=document.createElement('style');st.textContent='@keyframes flick{to{opacity:.7;transform:translate(-50%,30%) scale(.9)}}';document.head.append(st);
+
+/* --- hud --- */
+const hud=()=>{$('hpb').style.width=Math.max(0,s.hp/LIVES*100)+'%';$('sc').textContent=s.sc;const t=Math.max(0,Math.ceil(s.t));$('tm').textContent=t;$('tmw').classList.toggle('low',s.run&&t<=5)};
+
+function clearAll(){cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers=[];inv.forEach(o=>o.el.remove());inv=[];fx.innerHTML='';
+  arena.classList.remove('gloom');arena.querySelectorAll('.end,.conf,.fw,.emb').forEach(e=>e.remove());crowd.className='crowd';
+  defs.forEach(d=>d.className='def')}
+function reset(){clearAll();s={hp:LIVES,sc:0,t:DUR,run:false,el:0,combo:0,lastK:0,w2:false,w3:false};hud();msg.textContent='El ejército invasor asalta la muralla de Hërdrag.';go.textContent='Defender la muralla';go.hidden=false}
+function start(){reset();go.hidden=true;s.run=true;msg.textContent='';banner('¡Defended Hërdrag!');spawnIn=200;arrowIn=1;last=performance.now();raf=requestAnimationFrame(loop)}
+function banner(t){const w=add('wave');w.textContent=t;setTimeout(()=>w.remove(),1650)}
+
+function spawn(){
+  const free=LANES.map((x,i)=>i).filter(i=>!inv.some(o=>o.lane===i&&!o.dead&&o.p<.2));
+  if(!free.length)return false;
+  const lane=free[Math.floor(Math.random()*free.length)];
+  const el=document.createElement('div');el.className='inv';el.style.left=LANES[lane]+'%';el.style.bottom='-8%';
+  el.innerHTML=invSVG(VAR[Math.floor(Math.random()*VAR.length)]);arena.insertBefore(el,fx);
+  inv.push({el,lane,p:0,v:.105+s.el*.0062+Math.random()*.035,dead:false});return true;
+}
+function arrow(){
+  const a=add('arrow');const y1=8+Math.random()*25,y2=y1+10+Math.random()*25,fromR=Math.random()<.6;
+  const W=arena.clientWidth,H=arena.clientHeight,x1=fromR?W+40:-60,x2=fromR?-60:W+40;
+  a.style.left='0';a.style.top='0';
+  a.animate([{transform:`translate(${x1}px,${y1/100*H}px) rotate(${fromR?185:-5}deg)`},{transform:`translate(${(x1+x2)/2}px,${(y1-8)/100*H}px) rotate(180deg)`},{transform:`translate(${x2}px,${y2/100*H}px) rotate(${fromR?165:15}deg)`}],{duration:1400+Math.random()*600,easing:'linear'}).onfinish=()=>a.remove();
+}
+function tap(e){
+  if(!s||!s.run)return;
+  const r=arena.getBoundingClientRect(),xp=(e.clientX-r.left)/r.width*100,y=e.clientY-r.top;
+  let lane=-1,best=1e9;LANES.forEach((l,i)=>{const d=Math.abs(l-xp);if(d<best){best=d;lane=i}});
+  if(best>9.5)return;
+  let pick=null,pd=1e9;
+  for(const o of inv){if(o.dead||o.lane!==lane)continue;const top=o.el.offsetTop,hgt=o.el.offsetHeight,cy=top+hgt/2;const d=Math.abs(cy-y);if(d<pd&&d<hgt*.5+r.height*.12){pd=d;pick=o}}
+  if(pick)knock(pick);
+}
+function knock(o){
+  o.dead=true;o.el.classList.add('hit');s.sc++;
+  const now=performance.now();s.combo=now-s.lastK<750?s.combo+1:1;s.lastK=now;
+  if(s.combo>=3){const c=add('combo');c.textContent='¡Combo x'+s.combo+'!';setTimeout(()=>c.remove(),820)}
+  hud();
+  const d=defs[o.lane];d.classList.add('throw');setTimeout(()=>d.classList.remove('throw'),180);
+  const H=arena.clientHeight,startB=H*WP/100+H*.06,targetB=H-(o.el.offsetTop+o.el.offsetHeight*.12),dy=Math.max(10,startB-targetB);
+  const rk=add('rock',{left:LANES[o.lane]+'%',bottom:startB+'px'},ROCK);
+  const dur=Math.min(300,90+dy*.55);
+  rk.animate([{transform:'translateY(-10px) rotate(0)'},{transform:`translateY(${dy}px) rotate(260deg)`}],{duration:dur,easing:'cubic-bezier(.5,0,1,1)'}).onfinish=()=>{
+    rk.remove();
+    const cx=o.el.offsetLeft,cy=o.el.offsetTop+o.el.offsetHeight*.2;
+    for(let i=0;i<7;i++){const a=i/7*6.28;const p=add('dust',{left:cx+'px',top:cy+'px'});p.style.setProperty('--dx',Math.cos(a)*30+'px');p.style.setProperty('--dy',Math.sin(a)*22+'px');setTimeout(()=>p.remove(),560)}
+    const t=add('pum',{left:cx+'px',top:cy+'px'});t.textContent=['¡Pum!','¡Abajo!','¡Fuera!','¡Crac!'][s.sc%4];setTimeout(()=>t.remove(),620);
+    arena.classList.remove('tremor');void arena.offsetWidth;arena.classList.add('tremor');
+    o.el.style.setProperty('--dx',(Math.random()<.5?-1:1)*(20+Math.random()*50)+'px');o.el.style.setProperty('--r',(Math.random()<.5?-1:1)*(120+Math.random()*160)+'deg');
+    o.el.classList.add('fall');setTimeout(()=>o.el.remove(),950);
+    // knocks the one right below too
+    const below=inv.find(b=>!b.dead&&b.lane===o.lane&&o.p-b.p>0&&o.p-b.p<.16);
+    if(below&&s.run){below.dead=true;s.sc++;hud();below.el.classList.add('hit');setTimeout(()=>{below.el.style.setProperty('--r','-200deg');below.el.classList.add('fall');setTimeout(()=>below.el.remove(),950)},90);const t2=add('pum',{left:cx+'px',top:(cy+60)+'px'});t2.textContent='¡Doble!';setTimeout(()=>t2.remove(),620);inv=inv.filter(x=>x!==below)}
+  };
+  inv=inv.filter(x=>x!==o);
+}
+function breach(o){
+  o.dead=true;o.el.classList.add('over');setTimeout(()=>o.el.remove(),480);inv=inv.filter(x=>x!==o);
+  const d=defs[o.lane];d.classList.add('down');later(()=>{if(s.run)d.classList.remove('down')},1800);
+  s.hp--;hud();flash.className='flash hit';requestAnimationFrame(()=>requestAnimationFrame(()=>flash.className='flash'));
+  arena.classList.remove('shake');void arena.offsetWidth;arena.classList.add('shake');
+  if(s.hp>0){msg.textContent='¡Han subido a la muralla!';later(()=>{if(s.run)msg.textContent=''},1100)}
+  if(s.hp<=0)lose();
+}
+function loop(ts){
+  if(!s.run)return;
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;s.t-=dt;s.el+=dt;
+  if(!s.w2&&s.el>10){s.w2=true;banner('¡Segunda oleada!');for(let i=0;i<3;i++)spawn()}
+  if(!s.w3&&s.el>20){s.w3=true;banner('¡Oleada final!');for(let i=0;i<5;i++)spawn()}
+  spawnIn-=dt*1000;if(spawnIn<=0){spawn();if(s.el>6&&Math.random()<.35)spawn();if(s.el>16&&Math.random()<.35)spawn();spawnIn=Math.max(340,1000-s.el*22)}
+  arrowIn-=dt;if(arrowIn<=0){arrow();arrowIn=.5+Math.random()*1.2}
+  for(const o of [...inv]){if(o.dead)continue;o.p+=o.v*dt;o.el.style.bottom=(-8+o.p*(WP+8))+'%';if(o.p>=1){breach(o);if(!s.run)return}}
+  if(s.t<=0){s.t=0;hud();win();return}
+  if(Math.ceil(s.t)!==+$('tm').textContent)hud();
+  raf=requestAnimationFrame(loop);
+}
+function endText(cls,big,small){const v=document.createElement('div');v.className='end '+cls;v.innerHTML=big+'<small>'+small+'</small>';arena.append(v)}
+function win(){
+  s.run=false;cancelAnimationFrame(raf);msg.textContent='';hud();
+  inv.forEach(o=>{o.dead=true;o.el.style.setProperty('--dx','0px');o.el.style.setProperty('--r',(Math.random()<.5?-1:1)*90+'deg');o.el.classList.add('hit','fall')});inv=[];
+  crowd.classList.add('back');defs.forEach((d,i)=>{d.classList.remove('down');later(()=>d.classList.add('cheer'),i*90)});
+  endText('win','¡Hërdrag resiste!','Los invasores se retiran · '+s.sc+' derribados');
+  const cols=['#ffd56a','#d9a441','#2c5d9c','#f4ecd4','#c2312b'];
+  for(let i=0;i<90;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=cols[i%5];c.style.animationDuration=(2.2+Math.random()*2)+'s';c.style.animationDelay=Math.random()*1.4+'s';arena.append(c)}
+  for(let i=0;i<7;i++)later(()=>{const f=document.createElement('div');f.className='fw';const col=cols[i%3];f.style.left=(15+Math.random()*70)+'%';f.style.top=(8+Math.random()*30)+'%';f.style.background=col;f.style.boxShadow='0 0 30px 16px '+col;arena.append(f);setTimeout(()=>f.remove(),950)},300+i*380);
+  later(()=>{go.textContent='Defender de nuevo';go.hidden=false},1600);
+}
+function lose(){
+  s.run=false;cancelAnimationFrame(raf);msg.textContent='';hud();
+  inv.forEach(o=>{o.el.classList.add('surge');o.el.style.bottom=(WP+1)+'%'});
+  defs.forEach((d,i)=>later(()=>d.classList.add('down'),i*120));
+  crowd.classList.add('surge');arena.classList.add('gloom');
+  for(let i=0;i<45;i++){const e=document.createElement('div');e.className='ash emb';e.style.left=Math.random()*100+'%';e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.animationDuration=(2.5+Math.random()*3)+'s';e.style.animationDelay=(-Math.random()*3)+'s';e.style.zIndex=9;arena.append(e)}
+  endText('lose','Hërdrag ha caído','La muralla ha sido tomada…');
+  later(()=>{go.textContent='Intentarlo de nuevo';go.hidden=false},2200);
+}
+function shut(){clearAll();if(s)s.run=false;try{if(parent!==window)parent.postMessage('lahn-duelo-close','*')}catch(e){}}
+build();
+arena.addEventListener('pointerdown',e=>{e.preventDefault();tap(e)});
+go.addEventListener('click',start);
+$('close').addEventListener('click',()=>{shut();reset()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){shut();reset()}});
+reset();setTimeout(()=>go.focus(),300);
+}
+</script>
+</body>
+</html>

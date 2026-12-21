@@ -1,13 +1,17 @@
-/* Easter egg: al hacer clic en el libro de Crónicas de Lahn se abre el minijuego
-   "El duelo de los hermanos" a pantalla completa. No cambia nada más de la web. */
+/* Easter eggs: al hacer clic en (o cerca de) un libro se abre su minijuego a pantalla completa.
+   - Crónicas de Lahn      → juego/duelo-lahn.html     (El duelo de los hermanos)
+   - La batalla de Hërdrag → juego/batalla-herdrag.html (La muralla de Hërdrag)
+   No cambia nada más de la web. */
 (() => {
-  const host = document.querySelector('#book-cronicas .book-card__image');
-  if (!host) return;
-  host.style.cursor = 'pointer';
+  const GAMES = [
+    { sel: '#book-cronicas .book-card__image', src: 'juego/duelo-lahn.html', title: 'El duelo de los hermanos' },
+    { sel: '#book-herdrag .book-card__image', src: 'juego/batalla-herdrag.html', title: 'La muralla de Hërdrag' },
+  ].map(g => ({ ...g, host: document.querySelector(g.sel) })).filter(g => g.host);
+  if (!GAMES.length) return;
 
   const css = document.createElement('style');
   css.textContent = `
-#lahn-duelo{position:fixed;inset:0;z-index:99999;background:#0f1420;visibility:hidden;
+#lahn-duelo{position:fixed;inset:0;z-index:99999;background:#14100e;visibility:hidden;
   clip-path:circle(0 at var(--x,50%) var(--y,50%));
   transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s}
 #lahn-duelo.on{visibility:visible;clip-path:circle(150% at var(--x,50%) var(--y,50%));
@@ -22,22 +26,21 @@ html.lahn-duelo-in body>*:not(#lahn-duelo){filter:blur(4px);transition:filter .8
   ov.id = 'lahn-duelo';
   ov.setAttribute('role', 'dialog');
   ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', 'Minijuego: El duelo de los hermanos');
   document.body.append(ov);
 
-  const src = new URL('juego/duelo-lahn.html', document.baseURI).href;
+  let frame = null, from = null;
 
-  function open(e) {
-    const r = host.getBoundingClientRect();
-    const x = e && e.clientX ? e.clientX : r.left + r.width / 2;
-    const y = e && e.clientY ? e.clientY : r.top + r.height / 2;
-    ov.style.setProperty('--x', x + 'px');
-    ov.style.setProperty('--y', y + 'px');
-    const fr = document.createElement('iframe');
-    fr.src = src;
-    fr.title = 'El duelo de los hermanos';
-    fr.addEventListener('load', () => fr.focus());
-    ov.replaceChildren(fr);
+  function open(g, e) {
+    const r = g.host.getBoundingClientRect();
+    ov.style.setProperty('--x', (e && e.clientX ? e.clientX : r.left + r.width / 2) + 'px');
+    ov.style.setProperty('--y', (e && e.clientY ? e.clientY : r.top + r.height / 2) + 'px');
+    ov.setAttribute('aria-label', 'Minijuego: ' + g.title);
+    frame = document.createElement('iframe');
+    frame.src = new URL(g.src, document.baseURI).href;
+    frame.title = g.title;
+    frame.addEventListener('load', () => frame.focus());
+    ov.replaceChildren(frame);
+    from = g.host;
     ov.classList.add('on');
     document.documentElement.classList.add('lahn-duelo-in');
   }
@@ -46,13 +49,16 @@ html.lahn-duelo-in body>*:not(#lahn-duelo){filter:blur(4px);transition:filter .8
     if (!ov.classList.contains('on')) return;
     ov.classList.remove('on');
     document.documentElement.classList.remove('lahn-duelo-in');
-    setTimeout(() => { if (!ov.classList.contains('on')) ov.replaceChildren(); }, 750);
-    host.focus?.();
+    setTimeout(() => { if (!ov.classList.contains('on')) { ov.replaceChildren(); frame = null; } }, 750);
+    from?.focus?.();
   }
 
-  host.addEventListener('click', e => { if (e.button === 0) open(e); });
+  GAMES.forEach(g => {
+    g.host.style.cursor = 'pointer';
+    g.host.addEventListener('click', e => { if (e.button === 0) open(g, e); });
+  });
   addEventListener('message', e => {
-    if (e.origin === location.origin && e.data === 'lahn-duelo-close') close();
+    if (frame && e.source === frame.contentWindow && e.data === 'lahn-duelo-close') close();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
